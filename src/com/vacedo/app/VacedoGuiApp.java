@@ -6,16 +6,18 @@ import java.awt.Font;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
@@ -25,6 +27,7 @@ import com.vacedo.datastructures.TriggerBST;
 import com.vacedo.datastructures.UsageLogList;
 import com.vacedo.model.UsageEvent;
 import com.vacedo.persistence.UsageLogCsvStore;
+import com.vacedo.validation.TriggerCatalog;
 
 /**
  * Swing GUI for Vacedo: log usage events, view history, sorted view, and summary.
@@ -36,7 +39,7 @@ public final class VacedoGuiApp extends JFrame {
 
     private final UsageLogList log = new UsageLogList();
     private final TriggerBST triggers = new TriggerBST();
-    private final JTextField triggerField = new JTextField(18);
+    private final JComboBox<String> triggerCombo = new JComboBox<>(TriggerCatalog.getAllowedLabels());
     private final JSpinner intensitySpinner = new JSpinner(new SpinnerNumberModel(5, 0, 10, 1));
     private final JTextArea output = new JTextArea(16, 52);
 
@@ -56,7 +59,8 @@ public final class VacedoGuiApp extends JFrame {
         JPanel inputRow = new JPanel();
         inputRow.setBorder(BorderFactory.createEmptyBorder(8, 8, 4, 8));
         inputRow.add(new JLabel("Trigger:"));
-        inputRow.add(triggerField);
+        triggerCombo.setEditable(false);
+        inputRow.add(triggerCombo);
         inputRow.add(new JLabel("Intensity (0–10):"));
         inputRow.add(intensitySpinner);
 
@@ -120,9 +124,23 @@ public final class VacedoGuiApp extends JFrame {
     }
 
     private void onLogEvent() {
-        String trigger = triggerField.getText().trim();
-        if (trigger.isBlank()) {
-            trigger = "Unknown";
+        Object sel = triggerCombo.getSelectedItem();
+        if (sel == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Select a trigger from the list.",
+                    "Invalid trigger",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String trigger;
+        try {
+            trigger = TriggerCatalog.canonicalLabel(Objects.toString(sel, ""));
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Choose a trigger from the list.",
+                    "Invalid trigger",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
         }
         int intensity = (Integer) intensitySpinner.getValue();
         UsageEvent event = new UsageEvent(LocalDateTime.now(), trigger, intensity);

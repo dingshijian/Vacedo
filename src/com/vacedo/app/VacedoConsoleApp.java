@@ -10,6 +10,7 @@ import com.vacedo.datastructures.TriggerBST;
 import com.vacedo.datastructures.UsageLogList;
 import com.vacedo.model.UsageEvent;
 import com.vacedo.persistence.UsageLogCsvStore;
+import com.vacedo.validation.TriggerCatalog;
 
 /**
  * Text-menu entry point for Vacedo. Use {@link VacedoGuiApp} for the required Swing GUI.
@@ -60,9 +61,13 @@ public final class VacedoConsoleApp {
     }
 
     private static void addLogEntry(Scanner in, UsageLogList log, TriggerBST triggers) {
-        System.out.print("Trigger (e.g. Stress, Boredom): ");
-        String trigger = in.nextLine().trim();
-        if (trigger.isBlank()) trigger = "Unknown";
+        String[] labels = TriggerCatalog.getAllowedLabels();
+        System.out.println("Triggers:");
+        for (int i = 0; i < labels.length; i++) {
+            System.out.println("  " + (i + 1) + ") " + labels[i]);
+        }
+        int choice = readInt(in, "Select trigger (1-" + labels.length + "): ", 1, labels.length);
+        String trigger = labels[choice - 1];
 
         int intensity = readInt(in, "Craving intensity (0-10): ", 0, 10);
         UsageEvent event = new UsageEvent(LocalDateTime.now(), trigger, intensity);
